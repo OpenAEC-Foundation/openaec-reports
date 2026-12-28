@@ -274,7 +274,7 @@ fn render_table(
 
     let table_style = TableStyleConfig {
         header_background: Some(header_bg),
-        header_text_color: Color::WHITE,
+        header_text_color: resolve_brand_table_header_text_color(brand),
         grid_color: Color::rgb(200, 200, 200),
         grid_width: Pt(0.5),
         row_backgrounds: vec![None, Some(Color::rgb(245, 245, 245))],
@@ -506,6 +506,15 @@ fn resolve_brand_primary_color(brand: &BrandConfig) -> Color {
         .unwrap_or(Color::rgb(64, 18, 74)) // #40124A — OpenAEC default
 }
 
+/// Resolve the text color of a table header (`colors.table_header_text`), white
+/// when the brand does not set it. A light primary color needs dark text.
+fn resolve_brand_table_header_text_color(brand: &BrandConfig) -> Color {
+    brand
+        .resolve_color("$table_header_text")
+        .and_then(Color::from_hex)
+        .unwrap_or(Color::WHITE)
+}
+
 /// Convert a serde_json::Value to a display string.
 fn json_value_to_string(value: &serde_json::Value) -> String {
     match value {
@@ -653,5 +662,13 @@ mod tests {
             json_value_to_string(&serde_json::Value::Null),
             ""
         );
+    }
+
+    #[test]
+    fn table_header_text_follows_the_brand() {
+        let mut brand = empty_brand();
+        assert_eq!(resolve_brand_table_header_text_color(&brand), Color::WHITE);
+        brand.colors.insert("table_header_text".to_string(), "#1C1917".to_string());
+        assert_eq!(resolve_brand_table_header_text_color(&brand), Color::rgb(0x1C, 0x19, 0x17));
     }
 }
